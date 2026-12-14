@@ -9,6 +9,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDocumentPickerDelegateProtocol
@@ -89,13 +90,6 @@ private class IosDocumentPickerHost {
             )
         delegate = nextDelegate
         picker.delegate = nextDelegate
-
-        val popover = picker.popoverPresentationController
-        if (popover != null) {
-            popover.sourceView = presenter.view
-            popover.sourceRect = presenter.view.bounds
-        }
-
         presenter.presentViewController(picker, animated = true, completion = null)
     }
 }
@@ -132,10 +126,12 @@ private class DocumentPickerDelegate(
 private fun readPickedFile(url: NSURL): PickedFilePayload {
     val accessing = url.startAccessingSecurityScopedResource()
     try {
+        val path = url.path ?: throw IllegalStateException("Could not read the selected file.")
         val data =
-            NSData.dataWithContentsOfURL(url)
+            NSFileManager.defaultManager.contentsAtPath(path)
+                ?: NSData.create(contentsOfFile = path)
                 ?: throw IllegalStateException("Could not read the selected file.")
-        val fileName = url.lastPathComponent?.takeIf { it.isNotBlank() } ?: "resume.pdf"
+        val fileName = path.substringAfterLast('/').takeIf { it.isNotBlank() } ?: "resume.pdf"
         return PickedFilePayload(
             fileName = fileName,
             bytes = data.toByteArray(),
