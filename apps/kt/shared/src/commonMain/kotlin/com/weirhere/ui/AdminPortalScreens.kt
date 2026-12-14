@@ -111,11 +111,15 @@ fun ApplyJobDialog(
     }
     var resume by remember { mutableStateOf<PickedFilePayload?>(null) }
     var submitting by remember { mutableStateOf(false) }
+    var pickerError by remember { mutableStateOf<String?>(null) }
 
     val pickDocument =
         rememberDocumentPicker(
-            onPicked = { resume = it },
-            onError = onError,
+            onPicked = {
+                pickerError = null
+                resume = it
+            },
+            onError = { pickerError = it },
         )
 
     AlertDialog(
@@ -134,7 +138,10 @@ fun ApplyJobDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = pickDocument, enabled = !submitting) {
-                    Text(if (resume == null) "Pick resume (optional)" else "Resume: ${resume!!.fileName}")
+                    Text(if (resume == null) "Pick resume (PDF, Word, or text)" else "Resume: ${resume!!.fileName}")
+                }
+                pickerError?.let { err ->
+                    Text(err, color = MaterialTheme.colors.error, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         },
