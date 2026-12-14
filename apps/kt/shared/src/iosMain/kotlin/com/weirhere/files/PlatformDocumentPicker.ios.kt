@@ -129,7 +129,6 @@ private fun readPickedFile(url: NSURL): PickedFilePayload {
         val path = url.path ?: throw IllegalStateException("Could not read the selected file.")
         val data =
             NSFileManager.defaultManager.contentsAtPath(path)
-                ?: NSData.create(contentsOfFile = path)
                 ?: throw IllegalStateException("Could not read the selected file.")
         val fileName = path.substringAfterLast('/').takeIf { it.isNotBlank() } ?: "resume.pdf"
         return PickedFilePayload(
